@@ -1,0 +1,631 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.9in, top=0.95in, bottom=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage[colorlinks=true,linkcolor=brandgreen,urlcolor=brandblue,citecolor=brandgreen]{hyperref}
+
+% Palette matching AuraSpace studio theme
+\definecolor{brandgreen}{HTML}{2F5949}
+\definecolor{brandlight}{HTML}{EEF3EE}
+\definecolor{brandblue}{HTML}{2B5B84}
+\definecolor{brandamber}{HTML}{9C5C30}
+\definecolor{codebg}{HTML}{F7F7F4}
+\definecolor{codeborder}{HTML}{D8DBD2}
+\definecolor{textmuted}{HTML}{4B5563}
+
+\graphicspath{{figures/}}
+
+\captionsetup{
+  font=small,
+  labelfont={bf,color=brandgreen},
+  textfont={color=textmuted},
+  margin=8pt
+}
+
+\titleformat{\section}
+  {\Large\bfseries\color{brandgreen}}
+  {\thesection.}{0.6em}{}
+  [\vspace{2pt}\color{brandgreen!35}\titlerule]
+
+\titleformat{\subsection}
+  {\large\bfseries\color{black!85}}
+  {\thesubsection}{0.6em}{}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{brandblue}}
+  {\thesubsubsection}{0.6em}{}
+
+\lstdefinestyle{auracode}{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeborder},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{brandgreen},
+  commentstyle=\itshape\color{textmuted},
+  stringstyle=\color{brandamber},
+  numberstyle=\tiny\color{textmuted},
+  numbers=left,
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  showstringspaces=false,
+  tabsize=2,
+  captionpos=b,
+  xleftmargin=12pt,
+  framexleftmargin=8pt
+}
+\lstset{style=auracode}
+
+\newtcolorbox{storybox}[1][]{
+  colback=brandlight,
+  colframe=brandgreen!70,
+  fonttitle=\bfseries,
+  boxrule=0.8pt,
+  arc=4pt,
+  left=10pt,
+  right=10pt,
+  top=8pt,
+  bottom=8pt,
+  title={#1}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{textmuted}AuraSpace --- Course Project Report}
+\fancyhead[R]{\small\color{textmuted}Interactive Computer Graphics}
+\fancyfoot[C]{\small\color{textmuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+\sloppy
+
+% =========================================================================
+% TITLE PAGE
+% =========================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{0.8cm}
+  {\small\bfseries\color{brandgreen}\MakeUppercase{Course Project Report --- Interactive Computer Graphics}\par}
+  \vspace{0.5cm}
+
+  {\Huge\bfseries\color{black!90} AuraSpace\par}
+  \vspace{0.25cm}
+  {\Large\color{brandgreen} Turning Everyday Room Photographs into an Interactive 2D/3D Space Planner\par}
+  \vspace{0.7cm}
+
+  \includegraphics[width=0.92\textwidth]{fig_end_to_end_story.png}
+  \vspace{0.6cm}
+
+  \begin{tcolorbox}[colback=brandlight,colframe=brandgreen,arc=5pt,boxrule=0.8pt,width=0.88\textwidth]
+    \centering
+    \textbf{Submitted By}\\[6pt]
+    \begin{tabular}{ll}
+      \textbf{Arpit Kumar Singh} & \texttt{CS23I1022} \\
+      \textbf{Faraz Nezami} & \texttt{CS23I1031} \\
+      \textbf{Abdur Rahim} & \texttt{CS23I1019} \\
+    \end{tabular}
+  \end{tcolorbox}
+
+  \vfill
+  {\small\color{textmuted}
+    B.Tech Computer Science and Engineering \quad$\cdot$\quad November 2026\\
+    Covering Image Processing, Computer Vision, and Interactive Computer Graphics
+  \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =========================================================================
+% ABSTRACT
+% =========================================================================
+\begin{abstract}
+Rearranging furniture in a small bedroom, apartment, or hostel room usually involves guesswork or hauling heavy steel beds and desks across the floor only to realize a wardrobe door will not open cleanly. We built \textbf{AuraSpace}, a browser-first 2D and 3D room planner that connects three areas of visual computing in one end-to-end workflow: \textbf{Image Processing}, \textbf{Computer Vision}, and \textbf{Interactive Computer Graphics (ICG)}. A user can either start from measured dimensions or upload 1--5 ordinary room photographs. On the image-processing side, AuraSpace normalizes orientation, computes ITU-R BT.601 luminance, contrast stretching, CIE $L^*a^*b^*$ CLAHE, Sobel/Canny edges, polygonal contours, 256-bin RGB histograms, and brush-reviewed furniture removal via Big-LaMa Fourier inpainting (with OpenCV Telea/Navier-Stokes fallbacks). On the computer-vision side, Mask R-CNN detects and segments furniture while Depth Anything V2 predicts metric optical-axis depth, which bounded RANSAC and singular value decomposition (SVD) convert into an editable floor-and-wall draft with depth-projected furniture poses, optional two-point homography scale calibration, and sparse RootSIFT + $\mathrm{Sim}(3)$ multi-view alignment. Finally, the ICG engine renders a single shared Three.js / React Three Fiber scene graph across three synchronized views (3D cutaway overview, 68$^\circ$ eye-level walkthrough, and orthographic floor plan) featuring 19 procedural furniture models, floor/wall/ceiling raycast placement, hinged door and window clearance checks, Separating Axis Theorem (SAT) collision detection, and dimensioned SVG/JSON/PNG export. Across verification on our real 10\,ft $\times$ 10\,ft hostel room photos and synthetic fixtures, all 134 JavaScript/scene tests, 87 Python backend tests, and cross-language reconstruction checks pass with zero errors.
+\end{abstract}
+
+% =========================================================================
+% SECTION 1: THE STORY & PROBLEM STATEMENT
+% =========================================================================
+\section{The Story Behind AuraSpace: How We Came Up With This}
+
+Every semester, students move into a hostel room or a small rented flat and face the same physical puzzle: \emph{``Can we move the study desk near the window without blocking the door swing or bumping into the second bed?''} Our own room (Room A-146, roughly 10\,ft $\times$ 10\,ft) has two steel beds, a study desk loaded with laptops and cables, a chair, a cupboard, and an inward-opening door. Moving those beds even once meant clearing mattresses, sliding metal legs over tile, realizing the chair had no room to pull out, and sliding everything back.
+
+When we looked at existing room-planning tools while brainstorming our Interactive Computer Graphics course project, we noticed two extremes:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Pure manual CAD planners:} Tools that give you a blank rectangle and ask you to measure every wall, door offset, and desk width with a tape measure before placing anything. Most people give up in five minutes.
+  \item \textbf{Over-promising ``one-click AI room scan'' demos:} Apps that take one photo, guess an impressive-looking 3D room with hallucinated walls behind the camera, silently stretch furniture to fit, and hide how uncertain the measurements actually are.
+\end{enumerate}
+
+We asked a simple question: \emph{What if a web app let us snap one or a few normal phone photos of our messy room, inspect how the computer actually sees the image, extract an honest editable draft, and then rearrange everything in real time in 2D and 3D before moving a single chair?}
+
+\begin{storybox}[Problem Statement]
+Design and implement an accessible, browser-first 2D/3D space planner that bridges raw room photographs and interactive 3D editing without hiding geometric uncertainty. Specifically, the system must: (1) expose classical and learned \textbf{image processing} tools including pixel enhancement, edge/contour inspection, and mask-reviewed furniture removal; (2) apply \textbf{computer vision} to detect furniture, estimate metric depth, fit a partial floor-and-wall draft with explicit scale calibration, and gracefully handle multi-view photos; and (3) provide a responsive \textbf{interactive computer graphics} workspace with synchronized 2D/3D views, procedural assets, raycast placement, hinged openings, and rotated collision/clearance feedback.
+\end{storybox}
+
+To keep the project honest, we decided early on that \textbf{no machine learning model should ever lock the user into bad geometry}. A single photo cannot see the wall behind the photographer, and an uncalibrated phone lens does not have a guaranteed focal length. So every automated step in AuraSpace feeds into an editable human-in-the-loop review before entering the 3D editor.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{ss_home_studio.png}
+  \caption{The AuraSpace studio landing page running locally in Chromium (\texttt{localhost:3000}). Users can start from scratch with room dimensions, upload 1--5 photographs, import a JSON backup, or explore three sample rooms stored locally in IndexedDB.}
+  \label{fig:home_studio}
+\end{figure}
+
+% =========================================================================
+% SECTION 2: SYSTEM ARCHITECTURE
+% =========================================================================
+\section{System Architecture and The Three Technical Pillars}
+
+Rather than scattering scripts into disconnected notebooks, we structured AuraSpace as a full-stack application split cleanly across three layers (Figure~\ref{fig:arch}):
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Client Layer (Next.js 14 App Router, React 18, TypeScript, Tailwind CSS):} Handles photo ingestion (resizing working copies to $\le 1280$\,px while storing byte-exact original uploads separately in IndexedDB), browser-side pixel tools, an offline TensorFlow.js COCO-SSD detector fallback, Zustand undo/redo state management, and the Three.js / React Three Fiber viewport.
+  \item \textbf{Proxy \& Validation Layer (\texttt{/api/vision/*}):} Next.js route handlers validate every JSON payload using strict Zod schemas (\texttt{src/server/vision-proxy.ts}), enforce a 3.6\,MB body limit, and forward requests to the local or hosted Python backend without exposing credentials to the browser.
+  \item \textbf{Python Vision \& Image Processing Service (FastAPI, OpenCV, PyTorch, Transformers):} Hosts the heavy pipelines---\texttt{/process} for classical OpenCV operations, \texttt{/analyze} for Mask R-CNN + Depth Anything V2 + RANSAC room fitting, \texttt{/reconstruct} for 1--5 view sparse registration, and \texttt{/inpaint} for Big-LaMa or classical OpenCV furniture removal.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_system_architecture.png}
+  \caption{End-to-end AuraSpace architecture linking the browser studio, Next.js Zod-validated proxy routes, and Python FastAPI vision/IP backend.}
+  \label{fig:arch}
+\end{figure}
+
+To make it straightforward for our instructor and teammates to trace where each course discipline lives, Figure~\ref{fig:pillars} organizes the entire project around the three pillars that mirror the rest of this report: \textbf{Image Processing} produces clean rasters and reviewed masks; \textbf{Computer Vision} extracts semantic detections, metric depth, and floor/wall geometry; and \textbf{Interactive Computer Graphics} turns those structures into a real-time 2D/3D design environment.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_three_pillars.png}
+  \caption{The three technical pillars of AuraSpace and the exact data artifacts passed from Image Processing to Computer Vision and Interactive Computer Graphics.}
+  \label{fig:pillars}
+\end{figure}
+
+Table~\ref{tab:stack} summarizes the exact libraries and verified pretrained checkpoints used in the repository.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}llX@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Technologies / Models} & \textbf{Role in AuraSpace} \\
+    \midrule
+    Frontend & Next.js 14, React 18, TypeScript & App Router pages, photo review UI, Analysis Lab, project studio \\
+    State & Zustand, IndexedDB (+ localStorage) & 50-step undo/redo history, cross-tab revision checks, JSON export \\
+    Graphics & Three.js 0.160, R3F, Drei & Unified 3D/2D scene graph, 19 procedural models, raycasting, SAT \\
+    Browser IP/CV & HTML5 Canvas, TF.js COCO-SSD & Instant BT.601 gray/contrast/Sobel, brush mask editor, offline detection \\
+    Classical IP & OpenCV, NumPy, Pillow & EXIF orientation, CIE $L^*a^*b^*$ CLAHE, Canny, contours, histograms, Telea/NS \\
+    Learned CV & Mask R-CNN ResNet50-FPN v2 & COCO\_V1 instance boxes and pixel polygons (\texttt{sha256: 73cbd019...}) \\
+    Metric Depth & Depth Anything V2 Metric Indoor & Small Hypersim checkpoint (\texttt{rev: 8078d68a...}), optical-axis depth in m \\
+    Inpainting & Big-LaMa TorchScript (IOPaint) & Generative furniture removal (\texttt{sha256: 344c77bb...}) + OpenCV fallback \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Core technology stack and hash-pinned model checkpoints recorded in \texttt{services/vision/model-manifest.json}.}
+  \label{tab:stack}
+\end{table}
+
+% =========================================================================
+% SECTION 3: PILLAR I — IMAGE PROCESSING
+% =========================================================================
+\section{Pillar I: Image Processing Pipeline}
+
+Real bedroom photographs are messy. Indoor lighting creates harsh shadows under beds and desks, phone cameras rotate images via EXIF metadata tags, and deep neural networks degrade when fed unnormalized dimensions. Before any 3D geometry is inferred, AuraSpace runs an explicit image-processing pipeline both in the browser (\texttt{src/services/vision-core.ts}) and on the Python server (\texttt{services/vision/app/preprocessing.py}).
+
+\subsection{EXIF Normalization and Bounded Working Rasters}
+
+When a user selects 1--5 photographs in \texttt{PhotoUploadDialog.tsx}, the browser accepts JPG, PNG, or WebP files up to 8\,MB and 20\,MP. It stores the untouched original bytes in IndexedDB (available via ``Download original'') while drawing a working preview scaled to at most $1280$\,px on the longer side. On the Python backend, \texttt{decode\_base64\_image} uses Pillow's \texttt{ImageOps.exif\_transpose} \emph{before} converting to OpenCV's BGR array so portrait phone photos---like our doorway shot of Room A-146 ($960 \times 1280$ pixels)---never arrive sideways for edge detection or bounding-box alignment.
+
+\subsection{Point Operations, CLAHE, Edges, Contours, and Histograms}
+
+Inside the \textbf{Analysis Lab} dialog (Figure~\ref{fig:lab_sobel}), users can interactively inspect how low-level image processing transforms their own room photo using a live before/after split slider:
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Perceptual Grayscale (BT.601):} Converts RGB pixels to luminance using human green-weighted coefficients:
+  \[
+    Y = 0.299\,R + 0.587\,G + 0.114\,B
+  \]
+  \item \textbf{Linear Contrast Stretching:} Expands dynamic range around the image mean $\mu$ (in Python) or midpoint $128$ (in the browser) via $I'(p) = \mathrm{clip}(\mu + 1.35\,(I(p)-\mu),\,0,\,255)$.
+  \item \textbf{CLAHE in CIE $L^*a^*b^*$ Space:} Global histogram equalization often blows out white bedroom walls while amplifying camera noise. Instead, \texttt{apply\_clahe} converts BGR to perceptual CIE $L^*a^*b^*$, applies Contrast-Limited Adaptive Histogram Equalization (\texttt{clipLimit = 2.0}, $8 \times 8$ tile grid) solely to the lightness channel $L^*$, and merges $a^*$ and $b^*$ back untouched so wood, fabric, and brick colors never shift artificially.
+  \item \textbf{Sobel Gradient Magnitude vs.\ Canny Hysteresis Edges:} In the browser, \texttt{applyPixelOperation} runs $3 \times 3$ Sobel kernels ($G_x, G_y$) across the luminance buffer and displays $|\nabla I| = \sqrt{G_x^2 + G_y^2}$. On the backend, Canny edge detection adds a $5 \times 5$ Gaussian blur ($\sigma_x = 1.4$), non-maximum suppression, and adaptive median hysteresis thresholds ($\mathrm{lo} = 0.66\,\tilde{I}$, $\mathrm{hi} = 1.33\,\tilde{I}$) to produce crisp single-pixel architectural edges.
+  \item \textbf{Morphological Cleanup \& Contour Extraction:} To turn raw edge maps into geometric shapes, \texttt{extract\_contours} dilates Canny edges with a $3 \times 3$ rectangular structuring element to bridge 1-pixel gaps, calls \texttt{cv2.findContours}, filters out small clutter below \texttt{min\_area}, and simplifies each boundary with Douglas-Peucker approximation (\texttt{cv2.approxPolyDP}, $\epsilon = 0.01 \cdot \text{arcLength}$).
+  \item \textbf{256-Bin RGB Histogram Analysis:} \texttt{compute\_histogram} evaluates pixel frequency across intensities $0$--$255$ per color channel, exposing exposure clipping and tonal distribution (Figure~\ref{fig:ip_hist}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{fig_ip_showcase.png}
+  \caption{Six-stage Image Processing output generated live by AuraSpace on our Hostel Room A-146 doorway photo ($960 \times 1280$): (a) source image, (b) BT.601 grayscale, (c) CIE $L^*a^*b^*$ CLAHE showing shadow detail beneath the desk and beds, (d) Sobel gradient magnitude, (e) single-pixel Canny edges, and (f) 26 extracted polygonal contours.}
+  \label{fig:ip_showcase}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig_ip_histogram.png}
+  \caption{Left: Actual 256-bin RGB intensity histogram returned by \texttt{POST /process} (\texttt{operation="histogram"}) showing peaks from the dark shadows/furniture (bins 15--35) and bright cream floor/wall tiles (bins 165--195). Right: Original vs.\ CLAHE-equalized $L^*$ channel redistribution.}
+  \label{fig:ip_hist}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{ss_lab_sobel.png}
+  \caption{Live Analysis Lab UI in the browser showing the interactive before/after split slider comparing the original room photo (left) against Sobel gradient edges (right).}
+  \label{fig:lab_sobel}
+\end{figure}
+
+Listing~\ref{lst:sobel} shows the exact zero-dependency TypeScript pixel loop executed locally in the browser for real-time edge inspection without waiting on a server round-trip.
+
+\begin{lstlisting}[language=Java,caption={Browser-side BT.601 grayscale and $3\times 3$ Sobel gradient convolution in \texttt{src/services/vision-core.ts}.},label={lst:sobel}]
+for (let p = 0; p < gray.length; p++) {
+  const i = p * 4;
+  gray[p] = 0.299 * input[i] + 0.587 * input[i + 1] + 0.114 * input[i + 2];
+  if (operation === 'grayscale')
+    output[i] = output[i + 1] = output[i + 2] = gray[p];
+}
+if (operation === 'edges') {
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const at = (dx: number, dy: number) =>
+        gray[Math.max(0, Math.min(height - 1, y + dy)) * width +
+             Math.max(0, Math.min(width - 1, x + dx))];
+      const gx = -at(-1,-1) + at(1,-1) - 2*at(-1,0) + 2*at(1,0) - at(-1,1) + at(1,1);
+      const gy = -at(-1,-1) - 2*at(0,-1) - at(1,-1) + at(-1,1) + 2*at(0,1) + at(1,1);
+      const i = (y * width + x) * 4;
+      output[i] = output[i + 1] = output[i + 2] = Math.min(255, Math.hypot(gx, gy));
+    }
+}
+\end{lstlisting}
+
+\subsection{Interactive Mask Review and Furniture Removal (Big-LaMa vs.\ Classical Inpainting)}
+
+One practical problem when trying to visualize an empty room is removing existing furniture from the photo. During testing on our mesh-back hostel chair (\texttt{ANX/46}), we discovered an important edge case: Mask R-CNN's binary segmentation mask tightly hugged the black frame and backrest, leaving an unmasked gap across the seat mesh and legs. Inpainting just the raw detector polygon left a ghostly chair silhouette behind.
+
+To solve this, we built \texttt{RemovalMaskEditor.tsx} and \texttt{src/services/removal-mask.ts} so the user can select specific detected objects by checkbox and then refine the mask with \textbf{Paint removal} and \textbf{Keep area} circular brush strokes (up to 300 strokes, rendered smoothly via \texttt{requestAnimationFrame} in the browser and identically rasterized in Python's \texttt{masks.py}).
+
+On the backend (\texttt{routes.py}, \texttt{inpainting.py}, \texttt{lama.py}), the service supports two regimes:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Big-LaMa (Large Mask Inpainting, TorchScript):} Uses Fast Fourier Convolutions (FFCs) with a receptive field spanning the whole image, padded to multiples of 8 pixels and capped at 1024\,px on the long side. Because FFCs capture global structure, Big-LaMa continues tile grout lines and the desk pedestal behind the removed chair plausibly.
+  \item \textbf{Classical OpenCV Fallbacks (Telea Fast Marching \& Navier-Stokes PDE):} When Big-LaMa is disabled or unavailable, \texttt{remove\_furniture} falls back to \texttt{cv2.INPAINT\_TELEA} (weighted boundary propagation) or \texttt{cv2.INPAINT\_NS} (isophote fluid transport), and if the Python service is completely offline, the browser runs a deterministic 4-directional inverse-square-distance fill (\texttt{approximateSurfaceFill}).
+\end{itemize}
+
+Crucially, both server and client enforce \textbf{strict outside-mask pixel preservation}. Even after lossy JPEG transport or neural network decoding, \texttt{composite\_result} (Python) and \texttt{compositeRemovalPixels} (browser) overwrite only pixels where $\text{mask} > 0$, keeping walls and floors outside the brush stroke bit-identical to the source photo. Figure~\ref{fig:inpaint} compares OpenCV Telea directly against Big-LaMa on our hostel chair using the reviewed mask.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_ip_inpainting_compare.png}
+  \caption{Furniture removal comparison on Hostel Room A-146: (a) original doorway view, (b) Mask R-CNN chair polygon refined with brush strokes, (c) classical OpenCV Telea fast-marching fallback showing directional interpolation smear, and (d) Big-LaMa Fourier convolution output reconstructing the floor tiles and desk drawer behind the chair.}
+  \label{fig:inpaint}
+\end{figure}
+
+\begin{lstlisting}[language=Python,caption={Mask rasterization and strict pixel-copy compositing in \texttt{services/vision/app/masks.py} and \texttt{inpainting.py}.},label={lst:inpaint}]
+# Replay identical polygon fills and brush strokes in oriented source coordinates
+for stroke in selection.get('strokes', []):
+    value = 255 if stroke['tool'] == 'paint' else 0
+    for point in stroke['points']:
+        x, y = int(round(point[0])), int(round(point[1]))
+        if previous is not None:
+            cv2.line(mask, previous, (x, y), value, radius * 2, cv2.LINE_8)
+        cv2.circle(mask, (x, y), radius, value, -1)
+        previous = (x, y)
+
+# Binary alpha compositing: zero float copies, untouched outside-mask pixels
+selected = mask > 0 if mask.ndim == 2 else mask[:, :, 0] > 0
+composited = original.copy()
+np.copyto(composited, result, where=selected[:, :, None])
+\end{lstlisting}
+
+% =========================================================================
+% SECTION 4: PILLAR II — COMPUTER VISION
+% =========================================================================
+\section{Pillar II: Computer Vision Pipeline}
+
+Once an image is clean and properly oriented, AuraSpace extracts semantic meaning and metric 3D structure. Figure~\ref{fig:cv_flow} outlines the complete reconstruction pipeline from a single photograph (and optional multi-view batch) to an editable room draft.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_cv_reconstruction_flow.png}
+  \caption{Deterministic Computer Vision pipeline transforming oriented RGB frames and raw metric depth into a Manhattan-aligned floor/wall shell and depth-projected furniture poses.}
+  \label{fig:cv_flow}
+\end{figure}
+
+\subsection{Furniture Detection and Instance Segmentation}
+
+Instead of training an unreliable custom detector on a tiny dataset, we use transfer learning via Torchvision's pretrained \textbf{Mask R-CNN with ResNet-50 FPN v2 backbone} (\texttt{COCO\_V1} weights, \texttt{inference.py}). We filter COCO's 80 object categories down to six indoor furniture classes present in our library: \texttt{chair} (62), \texttt{couch} (63), \texttt{potted plant} (64), \texttt{bed} (65), \texttt{dining table} (67), and \texttt{refrigerator} (82), with score threshold $0.20$ (so cluttered desks at $0.28$ are still reviewable) and batched Non-Maximum Suppression ($\text{IoU} = 0.40$).
+
+During real testing on Hostel Room A-146 (Figure~\ref{fig:cv_real}a), Mask R-CNN detected:
+\begin{center}
+  \small
+  \texttt{chair} (99.65\%) $\cdot$ \texttt{bed} (99.34\%) $\cdot$ \texttt{bed} (84.31\%) $\cdot$ \texttt{dining table} (61.64\%, overlapping near bed) $\cdot$ \texttt{dining table} (28.30\%, laptop desk)
+\end{center}
+Notice that a cluttered yellow bedsheet triggered an overlapping \texttt{dining table} hypothesis ($0.62$) over the same region as the near \texttt{bed} ($0.84$). To handle this cleanly without suppressing nearby distinct furniture (like two beds next to each other), \texttt{duplicate\_mask} in \texttt{inference.py} and \texttt{distinctPhotoDetections} in \texttt{photo-layout.ts} compare mask/box overlap between competing \texttt{bed} and \texttt{dining table} labels and uncheck low-confidence duplicates by default, while still keeping them visible in the review list for the user. If the Python server is offline, the browser automatically falls back to TensorFlow.js \texttt{COCO-SSD} (\texttt{lite\_mobilenet\_v2}).
+
+Each accepted mask undergoes a $3 \times 3$ morphological closing (\texttt{mask\_features}), extracts an RGBA cutout thumbnail, computes its median furniture hex color (so our black chair and purple bed automatically appear in matching colors in 3D!), and simplifies its mask contour via \texttt{cv2.approxPolyDP}.
+
+\subsection{Monocular Metric Depth Estimation}
+
+Early in development, we realized a fundamental trap: relative depth maps (or colorful heatmaps) cannot tell a 3\,m room from a 10\,m hall. We therefore enforced a strict data contract in \texttt{depth.py} and \texttt{room\_reconstruction.py}:
+\begin{itemize}[leftmargin=1.6em]
+  \item Only \textbf{Depth Anything V2 Metric Indoor Small} (trained on Hypersim, predicting optical-axis depth $Z$ in metres) is accepted by the geometric fitter.
+  \item Heuristic gradient depth maps (\texttt{\_gradient\_depth}) and normalized \texttt{COLORMAP\_MAGMA} visualizations are explicitly tagged as non-metric and rejected by \texttt{reconstruct\_room}.
+  \item When raw depth is requested over HTTP, \texttt{encode\_metric\_depth} serializes values as lossless 16-bit millimeter PNGs (capped at $65.535$\,m) rather than 8-bit lossy images.
+\end{itemize}
+
+On our doorway photo, Depth Anything V2 produced metric values spanning $0.36$\,m (the foreground wooden door leaf on the bottom right) to $8.13$\,m (through the exterior window glass), taking $6.25$\,s total on CPU for detection, depth, room fitting, and furniture pose projection combined.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_cv_pipeline_real.png}
+  \caption{Computer Vision outputs on Hostel Room A-146: (a) Mask R-CNN bounding boxes and simplified mask polygons, (b) Depth Anything V2 Metric Indoor depth map (Magma colormap, $0.36$\,m--$8.13$\,m), (c) probabilistic Hough line segments and clustered vanishing points, and (d) bounded RANSAC floor support grid (1,587 floor inliers in green, median residual $6.9$\,mm) avoiding detected furniture boxes.}
+  \label{fig:cv_real}
+\end{figure}
+
+\subsection{Bounded RANSAC Floor/Wall Fitting and Furniture Projection}
+
+Rather than assuming fixed image corners belong to the room, \texttt{room\_reconstruction.py} reconstructs visible geometry using a deterministic pinhole model:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Pinhole Backprojection:} Given calibrated intrinsics $(f_x, f_y, c_x, c_y)$ or a disclosed $60^\circ$ horizontal FOV assumption ($f = w / (2\tan 30^\circ)$), up to $8{,}000$ uniformly sampled pixels $(u, v)$ outside all dilated furniture bounding boxes (\texttt{\_exclusion}) with valid depth $Z \in [0.15, 30]$\,m are backprojected into 3D camera coordinates:
+  \[
+    \mathbf{p} = \left(\frac{(u - c_x)Z}{f_x},\; \frac{(v - c_y)Z}{f_y},\; Z\right)^T
+  \]
+  \item \textbf{Bounded Floor RANSAC + SVD Refinement:} Over 180 trials on the lower half of the image (or inside a user-marked convex floor patch \texttt{floor\_region}), three random points propose a plane $\mathbf{n} \cdot \mathbf{p} + d = 0$. Any candidate plane tilted more than $\sim 48^\circ$ from horizontal ($n_y < 0.67$) or outside plausible camera height ($-d \notin [0.25, 3.5]$\,m) is rejected immediately. The winning inlier set (within adaptive distance threshold $\tau = \min(0.085, 0.028 + 0.006\,\tilde{Z})$) is refined twice via SVD on the centered covariance matrix and checked against grazing horizon rays ($\hat{\mathbf{r}} \cdot \mathbf{n} > 0.12$).
+  \item \textbf{Vertical Wall Fitting \& Observed vs.\ View-Limit Tagging:} Points strictly above the floor ($h \in [0.13, 3.8]$\,m) feed up to three sequential vertical-plane RANSAC loops enforcing $\mathbf{n}_{\text{wall}} \perp \mathbf{n}_{\text{floor}}$. The dominant wall aligns the floor $(X, Z)$ coordinate axes (Manhattan room prior). Crucially, \texttt{\_limits} checks whether each wall actually bounds $96\%$ of floor samples within tolerance: if yes, the edge is marked \texttt{observed-wall}; otherwise it stays \texttt{view-limit} (crop/occlusion boundary).
+  \item \textbf{Surface-Projected Furniture Poses (\texttt{furniture\_layout.py}):} Applying a floor homography directly to a bed's 2D bounding-box center puts the bed behind its real position on the floor. Instead, \texttt{populate\_room\_proposal} rasterizes each instance's mask polygon ROI, backprojects its surface pixels into 3D, filters points above the floor ($0.06$--$3.0$\,m), projects them orthogonally onto the fitted floor axes, and computes the 3\%--97\% extents and yaw rotation via 2D SVD.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python,caption={Bounded RANSAC floor fitting and vertical furniture surface projection in \texttt{room\_reconstruction.py} and \texttt{furniture\_layout.py}.},label={lst:ransac}]
+# Bounded floor RANSAC (180 trials, upright camera & height constraints)
+normal = np.cross(b - a, c - a)
+normal /= np.linalg.norm(normal)
+if normal[1] < 0: normal = -normal
+d = -float(np.dot(normal, a))
+if normal[1] < 0.67 or not 0.25 <= -d <= 3.5:
+    continue
+inliers = np.abs(np.sum(points * normal, axis=1) + d) <= threshold
+
+# Project detected furniture mask surface vertically onto fitted floor frame
+plane = np.column_stack(((points[valid] - origin) @ axis_x, (points[valid] - origin) @ axis_z))
+median = np.median(plane, axis=0)
+_, _, axes = np.linalg.svd(plane - median, full_matrices=False)
+limits = np.percentile((plane - median) @ axes.T, [3, 97], axis=0)
+\end{lstlisting}
+
+\subsection{Why Calibration Matters: Two-Point Floor Scale Reference}
+
+Look at what happened when we ran the pipeline on our actual 10\,ft $\times$ 10\,ft ($3.05\,\text{m} \times 3.05\,\text{m}$) hostel room. Without camera intrinsics, Depth Anything V2 + the $60^\circ$ FOV assumption produced a partial floor draft of $4.59\,\text{m} \times 5.70\,\text{m}$ (and $4.98 \times 5.81\,\text{m}$ when including projected foreground items), with a camera height estimate of $2.66$\,m. Why? A wide smartphone lens has a wider FOV than $60^\circ$ and metric depth priors carry global scale drift.
+
+Instead of letting users fall into the trap of stretching furniture whenever they type room dimensions (Finding 1 of \texttt{AUDIT.md}), AuraSpace separates two operations:
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Room width/length fields} move the room boundary independently without warping furniture sizes.
+  \item \textbf{Two-Point Floor Scale Calibration} (\texttt{calibration.ts}, \texttt{photo-layout.ts}) projects two user-clicked points on the visible floor (validated to land inside the green RANSAC \texttt{floorSupport} evidence) through the $3 \times 3$ image-to-floor homography $\mathbf{H}$ and applies a single uniform scale $s = L_{\text{measured}} / \|\mathbf{H}\mathbf{p}_2 - \mathbf{H}\mathbf{p}_1\|_2$ across the draft.
+\end{itemize}
+
+\subsection{Multi-View Registration: RootSIFT + USAC\_MAGSAC + \texorpdfstring{$\mathrm{Sim}(3)$}{Sim(3)}}
+
+To support 1--5 overlapping views without requiring heavy photogrammetry servers, \texttt{multi\_view.py} implements a bounded sparse registration pipeline (125\,s scheduling budget):
+\begin{enumerate}[leftmargin=1.6em]
+  \item Extract up to 2,200 SIFT keypoints per frame and apply Hellinger normalization ($L_1$-normalize, then square-root) to form \textbf{RootSIFT} descriptors.
+  \item Compute bidirectional Lowe ratio-test matches ($\tau = 0.80$) and filter outliers via \texttt{cv2.findFundamentalMat} using \texttt{USAC\_MAGSAC}.
+  \item Backproject matched pixels using median $3 \times 3$ metric-depth patches, then fit a 3D similarity transform $\mathrm{Sim}(3)$ via Kabsch-Umeyama SVD inside a 600-trial RANSAC loop.
+  \item Enforce four strict sanity gates before merging: scale $s \in (0.5, 2.0)$, median 3D residual $\le 0.09$\,m, agreement within $15^\circ$ and $0.25$\,m of independently fitted floor planes, median pixel reprojection error $\le 10$\,px, and spatial spread $\ge 12\%$ of image width/height.
+\end{enumerate}
+
+Figure~\ref{fig:multiview} shows why those strict safety gates matter in practice. On a controlled textured overlapping pair from \texttt{multi\_view\_fixture.py}, RootSIFT finds 1,056 mutual matches and 1,055 USAC\_MAGSAC inliers, recovering the camera baseline cleanly. On our real two-photo hostel upload (one doorway shot + one tight inward corner shot rotated nearly $90^\circ$ with plain painted walls), only 9 mutual RootSIFT matches survive (0 epipolar pairs). Rather than corrupting the layout with a bad alignment, AuraSpace cleanly elects the doorway photo as the \textbf{Anchor} starting draft and keeps the corner photo as a clickable \textbf{Reference} view.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_cv_multiview_matches.png}
+  \caption{Multi-view RootSIFT + USAC\_MAGSAC verification: (a) overlapping synthetic views yield 1,056 mutual matches and 1,055 epipolar inliers for $\mathrm{Sim}(3)$ fusion; (b) wide-baseline ($\sim 90^\circ$) real hostel photos yield only 9 mutual matches, triggering AuraSpace's safe fallback to best single-view anchor + reference gallery.}
+  \label{fig:multiview}
+\end{figure}
+
+\begin{lstlisting}[language=Python,caption={Kabsch-Umeyama $\mathrm{Sim}(3)$ similarity solver in \texttt{services/vision/app/multi\_view.py}.},label={lst:sim3}]
+def similarity(source, target):
+    """Proper rotation + uniform scale, mapping source camera to target camera."""
+    a, b = source.mean(axis=0), target.mean(axis=0)
+    x, y = source - a, target - b
+    u, values, vt = np.linalg.svd(y.T @ x)
+    signs = np.ones(3)
+    signs[-1] = np.linalg.det(u @ vt)  # enforce proper rotation (det = +1)
+    rotation = (u * signs) @ vt
+    scale = float(np.sum(values * signs) / max(float(np.sum(x * x)), 1e-12))
+    return scale * rotation, b - scale * rotation @ a
+\end{lstlisting}
+
+% =========================================================================
+% SECTION 5: PILLAR III — INTERACTIVE COMPUTER GRAPHICS
+% =========================================================================
+\section{Pillar III: Interactive Computer Graphics (ICG) Engine}
+
+All image-processing and computer-vision outputs ultimately serve one goal: letting the user walk through and edit a responsive 3D/2D room. Our ICG module runs inside React Three Fiber (\texttt{SceneCanvas.tsx}, \texttt{SceneWorld.tsx}, \texttt{packages/scene-assets}, and \texttt{packages/scene-domain}) using demand-driven rendering (\texttt{frameloop="demand"}) so GPU power is only consumed when the camera moves or an object changes.
+
+\subsection{Unified Scene Graph and Dual Camera Projections}
+
+Rather than maintaining separate 2D canvas code and 3D WebGL code that can drift out of sync, AuraSpace drives all three viewing modes from a single Three.js scene graph (\texttt{useSceneCamera}):
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{3D Overview Mode (Perspective, $38^\circ$ FOV):} Uses damped \texttt{OrbitControls} around the room center. To keep the room interior visible from outside, the front and right walls dynamically drop to a $7.5$\,cm cutaway lip while back and left walls render at full ceiling height ($2.8$\,m).
+  \item \textbf{Inside Walkthrough Mode (Perspective, $68^\circ$ FOV):} Places the camera at eye level ($\min(1.55\,\text{m}, 0.7\,H)$) in an obstacle-free spot found by \texttt{initialEye}. Users look around via Euler YXZ pointer drag (\texttt{InsideLook}, pitch clamped to $\pm(\frac{\pi}{2} - 0.05)$) and click any reachable floor point to smoothly interpolate (\texttt{lerp}) along a collision-checked walk path (\texttt{clearWalkPath}).
+  \item \textbf{2D Floor Plan Mode (Orthographic):} Switches to a top-down \texttt{OrthographicCamera} with aspect-fitted frustum bounds, setting all walls to $7.5$\,cm plan thickness and showing a $25$\,cm reference grid.
+\end{itemize}
+
+Lighting combines an ambient fill ($0.9$), warm sky-to-floor hemisphere light ($1.4$), and a shadow-casting directional key light ($1024 \times 1024$ shadow map with normal bias $0.035$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig_icg_views.png}
+  \caption{Synchronized Three.js / React Three Fiber views on the \emph{Sunday living} sample room: (a) 3D cutaway perspective overview, (b) 68$^\circ$ inside-room perspective with ceiling, (c) orthographic floor plan with rotation handle and Item Inspector, and (d) live SAT overlap detection highlighting conflicting rotated bounding boxes in terracotta red (\texttt{\#b45339}).}
+  \label{fig:icg_views}
+\end{figure}
+
+\subsection{Procedural 3D Furniture Library and Multi-Surface Mounting}
+
+To avoid heavy external \texttt{.glb} downloads and let users resize every width, depth, and height continuously, we authored \textbf{19 procedural furniture components} in \texttt{packages/scene-assets/src/FurnitureModel.tsx} and \texttt{HouseholdFurniture.tsx} composed from rounded boxes, cylinders, and bevelled primitives. Beyond Western basics (sofa, chair, table, bed, rug), we modeled household items common in Indian homes and hostel rooms: \textbf{Wardrobe/almirah, Study desk, Bedside table, Dressing table with silver-tinted mirror pane, Bookshelf with varied books, Shoe rack with shoe pairs, TV unit, Refrigerator, Wall-mounted Split AC, Wall mirror, and Ceiling fan}.
+
+Each item declares a mounting mode (\texttt{floor}, \texttt{wall}, or \texttt{ceiling}). During interactive placement (\texttt{placementFromRay} in \texttt{placement-ray.ts}), pointer coordinates in Normalized Device Coordinates (NDC) unproject a 3D ray that intersects either the floor plane ($y = 0$), ceiling plane ($y = H_{\text{room}}$), or the nearest visible wall plane, automatically snapping wall fixtures flush and inward.
+
+\subsection{Dynamic Wall Splitting and Hinged Doors/Windows}
+
+Rooms support multiple doors and windows on any wall. Rather than using fragile boolean CSG meshes, the \texttt{Wall} component in \texttt{SceneWorld.tsx} collects all opening offsets along a wall, sorts their cut intervals, and procedurally builds solid wall blocks below sills and above headers while leaving clean openings for door leaves and translucent glass windows (Figure~\ref{fig:indian_bedroom}). Users can click any door or window directly in 3D or open \texttt{OpeningControls.tsx} to slide its opening angle ($0^\circ$--$170^\circ$ for doors, $0^\circ$--$90^\circ$ for windows) and flip hinge side or inward/outward swing.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ss_indian_bedroom_3d.png}
+    \captionof{figure}{\emph{Everyday Indian bedroom} 3D overview showcasing floor, wall-mounted (Split AC at 2.1\,m), and ceiling-mounted (Ceiling fan) procedural geometry.}
+    \label{fig:indian_bedroom}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ss_indian_bedroom_door.png}
+    \captionof{figure}{Interactive hinged door controls swinging Door 1 open by $90^\circ$ inward while dynamically updating clearance footprints.}
+    \label{fig:door_controls}
+  \end{minipage}
+\end{figure}
+
+\subsection{Separating Axis Theorem (SAT), Raycasting, and Classical Rasterization}
+
+Two fundamental ICG algorithms ensure spatial accuracy and teach core graphics concepts:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Separating Axis Theorem (SAT) \& 3D Clearance Checking (\texttt{geometry.ts}, \texttt{spatial.ts}):} Because users rotate furniture continuously ($0^\circ$--$360^\circ$), axis-aligned bounding boxes (AABBs) produce false collisions. For each pair of non-rug items whose vertical intervals overlap (so a desk and a ceiling fan above it do not falsely collide!), \texttt{polygonOverlap} projects all 4 rotated corners onto the 4 unique edge normals of the two footprints. If any axis shows a gap, the boxes are separated; otherwise, the selection outline turns \texttt{\#b45339} and reports the exact colliding item or blocked door swing in real time (Figure~\ref{fig:icg_views}d).
+  \item \textbf{Bresenham Integer Line Rasterizer \& Dimensioned SVG Export:} Inside the Graphics tab of the Analysis Lab (Figure~\ref{fig:bresenham}), we implemented an interactive $24 \times 14$ pixel grid running \textbf{Bresenham's integer line-drawing algorithm} (\texttt{spatial.ts} and \texttt{AnalysisInspector.tsx}) to illustrate discrete edge rasterization without floating-point division. For architectural deliverables, \texttt{dimensionedPlan} (\texttt{export.ts}) generates a vector SVG plan complete with room dimensions, rotated furniture polygons, door swing arcs, and window frames (Figure~\ref{fig:svg_plan}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.52\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ss_lab_cg_bresenham.png}
+    \captionof{figure}{Graphics tab in the Analysis Lab demonstrating SAT, raycasting formulas, and the interactive Bresenham integer line rasterizer.}
+    \label{fig:bresenham}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ss_indian_bedroom_plan.png}
+    \captionof{figure}{Dimensioned SVG floor plan exported directly from AuraSpace (\texttt{5.40\,m $\times$ 4.60\,m}, showing furniture, doors, and wall/ceiling items).}
+    \label{fig:svg_plan}
+  \end{minipage}
+\end{figure}
+
+\begin{lstlisting}[language=Java,caption={Separating Axis Theorem (SAT) collision check and 3D ray-plane mounting in \texttt{geometry.ts} and \texttt{placement-ray.ts}.},label={lst:sat}]
+function polygonOverlap(a: PointXZ[], b: PointXZ[]): boolean {
+  for (const polygon of [a, b]) {
+    for (let i = 0; i < polygon.length; i++) {
+      const start = polygon[i]!, end = polygon[(i + 1) % polygon.length]!;
+      const len = Math.hypot(end.x - start.x, end.z - start.z);
+      if (len < EPSILON) continue;
+      const axis = { x: -(end.z - start.z) / len, z: (end.x - start.x) / len };
+      const pa = a.map((p) => p.x * axis.x + p.z * axis.z);
+      const pb = b.map((p) => p.x * axis.x + p.z * axis.z);
+      if (Math.max(...pa) <= Math.min(...pb) + EPSILON ||
+          Math.max(...pb) <= Math.min(...pa) + EPSILON) return false;
+    }
+  }
+  return true;
+}
+
+// Perspective floor/ceiling/wall raycasting in placementFromRay()
+const elevation = item.mounting === 'ceiling' && mode !== 'plan' ? room.height : 0;
+const p = ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -elevation), new Vector3());
+\end{lstlisting}
+
+% =========================================================================
+% SECTION 6: LIVE WALKTHROUGH & EXPERIMENTAL EVALUATION
+% =========================================================================
+\section{End-to-End Case Study and Experimental Verification}
+
+To evaluate how all three modules cooperate outside toy demos, we tested AuraSpace end-to-end on our real Hostel Room A-146 photographs running against the live Next.js server (\texttt{localhost:3000}) and local Python FastAPI vision service (\texttt{localhost:8000}) on CPU.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ss_photo_review.png}
+    \captionof{figure}{Photo reconstruction review dialog displaying numbered Mask R-CNN boxes, editable categories, and optional room width/length inputs.}
+    \label{fig:review}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{ss_floor_evidence.png}
+    \captionof{figure}{Floor Evidence Review panel highlighting RANSAC floor support cells in green and allowing a user-marked floor patch or camera intrinsics.}
+    \label{fig:floor_ev}
+  \end{minipage}
+\end{figure}
+
+\subsection{Live Walkthrough Results on Hostel Room A-146}
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Processing Speed:} Single-view full analysis (Mask R-CNN + Depth Anything V2 Metric + RANSAC Floor/Wall Fit + Furniture Projection + Hough/VP diagnostics) completed in \textbf{6,251.8\,ms} on CPU. A two-photo batch request to \texttt{/reconstruct} finished in \textbf{5,945\,ms}. Subsequent refitting requests on identical pixels reuse the 32\,MiB, 90-second \texttt{compact\_analysis\_cache}.
+  \item \textbf{Reconstruction Accuracy \& Behavior:} On the doorway image, RANSAC extracted 1,587 floor inliers out of 4,903 valid depth samples (lower-image inlier ratio $0.60$, median floor residual $6.94$\,mm) and identified 3 vertical wall planes, tagging the far right wall as \texttt{observed-wall} and the remaining crop/occlusion bounds as \texttt{view-limit}. The four distinct furniture objects (two beds, black chair, wooden study desk) projected into a $4.59\,\text{m} \times 5.70\,\text{m}$ uncalibrated draft and opened cleanly in the 3D/2D editor (Figure~\ref{fig:end_story_dup}).
+  \item \textbf{Honest Edge Case Observed:} Notice in the generated 3D draft that the clutter on the near bed caused an overlapping \texttt{dining table} prediction ($0.62$) to place a small table atop the bed alongside the real desk ($0.28$). Unchecking that duplicate in Figure~\ref{fig:review} (or deleting it in one click in the 3D editor) immediately cleans up the room, confirming why AuraSpace never treats raw model detections as uneditable ground truth.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{ss_recon_3d.png}
+  \caption{Reconstructed 3D editable room built in one undoable click from the doorway photograph of Hostel Room A-146 (showing matching extracted colors for the purple bed, tan bed, black chair, and wooden desk).}
+  \label{fig:end_story_dup}
+\end{figure}
+
+\subsection{Automated Test Suite \& Verification Summary}
+
+All automated verification suites were executed directly against the final codebase on November 27, 2026:
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}lXcl@{}}
+    \toprule
+    \textbf{Verification Suite} & \textbf{Scope Covered} & \textbf{Result} & \textbf{Notes} \\
+    \midrule
+    \texttt{pnpm typecheck} & Full TypeScript strict check & \textbf{Passed (0)} & Web app \& packages \\
+    \texttt{pnpm test} & Domain geometry, SAT, store, R3F & \textbf{134 / 134} & Real Three.js raycasting \\
+    Python \texttt{unittest} & IP ops, ML contracts, RANSAC, Sim(3) & \textbf{87 / 87} & Executed in 3.17\,s \\
+    \texttt{verify:reconstruction} & Python $\rightarrow$ TS calibration pipeline & \textbf{Passed} & $5.20 \times 4.39$\,m fixture \\
+    Playwright WebGL & Studio, photo build, Lab, SVG export & \textbf{0 errors} & Chromium SwiftShader \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Observed automated verification results across TypeScript, JavaScript, Python, and live Chromium runs.}
+  \label{tab:tests}
+\end{table}
+
+% =========================================================================
+% SECTION 7: LIMITATIONS & LESSONS LEARNED
+% =========================================================================
+\section{Honest Limitations and Future Work}
+
+Building AuraSpace from scratch taught us as much about what single-view computer vision \emph{cannot} do as what it can:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Single-View Boundary Ambiguity:} A single camera perspective cannot observe walls behind the photographer or behind tall wardrobes. Our system honestly marks those edges as \texttt{view-limit} rather than inventing measurements.
+  \item \textbf{Rectangular Manhattan Prior \& Missing Openings:} The current RANSAC fitter aligns to a rectangular room shell and does not yet automatically detect doors, windows, or ceiling heights from photos; those are added and adjusted manually in the 3D editor.
+  \item \textbf{Lens Distortion \& Uncalibrated FOV:} Unless the user supplies $(f_x, f_y, c_x, c_y)$ in the calibrated camera panel, the $60^\circ$ FOV assumption introduces uniform scale error on wide-angle phone lenses, which our two-point floor reference mitigates for the floor plane.
+  \item \textbf{Sparse vs.\ Dense Multi-View:} Our RootSIFT + $\mathrm{Sim}(3)$ registration succeeds on textured overlapping views with moderate camera motion, but intentionally rejects wide $90^\circ$ viewpoint jumps across plain walls rather than fusing erroneous poses.
+\end{enumerate}
+
+Despite those real-world boundaries, combining Image Processing, Computer Vision, and Interactive Computer Graphics in one cohesive browser studio turned a messy physical problem---planning furniture in a tight hostel room---into a practical, verifiable, and enjoyable interactive tool.
+
+\section*{Conclusion and Repository Summary}
+\addcontentsline{toc}{section}{Conclusion and Repository Summary}
+
+AuraSpace demonstrates how classical pixel operations, modern pretrained vision models, and real-time Three.js scene graphics reinforce one another when designed around human-in-the-loop transparency. Image processing prepares clean rasters and interactive removal masks without distorting untouched background surfaces; computer vision estimates furniture semantics, metric depth, and bounded RANSAC room drafts without fabricating unseen walls; and interactive computer graphics unifies 3D overviews, inside walkthroughs, and 2D floor plans with SAT collision feedback and portable architectural exports.
+
+For reproducibility, the codebase is organized into modular packages (\texttt{app/} and \texttt{src/} for the Next.js studio and Three.js editor, \texttt{packages/scene-domain/} for shared geometry, SAT, and validation logic, \texttt{packages/scene-assets/} for the 19 procedural 3D furniture models, and \texttt{services/vision/} for the FastAPI OpenCV/PyTorch service) with automated checks runnable via \texttt{pnpm typecheck}, \texttt{pnpm test}, \texttt{pnpm verify:reconstruction}, and Python \texttt{unittest}.
+
+\end{document}
