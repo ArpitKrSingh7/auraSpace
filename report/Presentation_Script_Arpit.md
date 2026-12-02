@@ -1,22 +1,11 @@
-# AuraSpace Presentation Script — Arpit Kumar Singh (`CS23I1022`)
-
-> **Speaker Flow:**
-> 1. **Arpit (You):** Slide 1 (Title) → Slide 2 (Problem & Motivation) → Slide 3 (System Architecture) → *Pass mic to Faraz*
-> 2. **Faraz:** Slides 4–6 (Pillar I: Image Processing) → *Passes mic back to you*
-> 3. **Arpit (You):** Slide 7 (Detection & Metric Depth) → Slide 8 (RANSAC Room Fitting & Pose Projection) → Slide 9 (2-Point Calibration & Multi-View `Sim(3)`) → *Pass mic to Abdur for Pillar III (ICG, Slides 10–13)*
-
----
 
 ## Part 1: Introduction & System Architecture (Slides 1–3)
 
 ### Slide 1 — Title Slide (~30–40 seconds)
 
-> **On screen:** Title "AuraSpace: Turning Room Photographs into an Interactive 2D/3D Space Planner", Team names, and the Hostel Room A-146 4-step strip (`Input Photo → Vision Draft → 3D Scene → 2D Plan`).
+"Good afternoon Sir. I am Arpit, and along with my teammates Faraz and Abdur, we built **AuraSpace** — an interactive 2D and 3D space planner that brings **Image Processing**, **Computer Vision**, and **Interactive Computer Graphics** together in a single full stack application.
 
-**Speak:**
-"Good morning/afternoon Sir. I am Arpit, and along with my teammates Faraz and Abdur, we built **AuraSpace** — an interactive 2D and 3D space planner that brings **Image Processing**, **Computer Vision**, and **Interactive Computer Graphics** together in a single browser application.
-
-In simple words, AuraSpace lets anyone take one to five ordinary phone photos of a room, inspect how the computer processes and understands those photos, generate an honest, editable 3D draft of the room and its furniture, and rearrange everything interactively before actually moving any heavy furniture."
+It lets anyone take multiple photos of a room and generate an honest, editable 3D draft of the room with its furniture, and let the user rearrange furnitures before actually moving it in real.
 
 *(Click to Slide 2)*
 
@@ -24,19 +13,16 @@ In simple words, AuraSpace lets anyone take one to five ordinary phone photos of
 
 ### Slide 2 — Problem Statement & Motivation (~60–75 seconds)
 
-> **On screen:** Left column (Hostel Room A-146 story, manual CAD problem, black-box AI scan problem), Right column (3-pillar solution + Hostel Room A-146 doorway photo & studio screenshot).
+"The idea came directly from a real problem that we face every semester — **Room A-146**, which is roughly 10 by 10 feet with two steel beds, a study desk, a chair, and a cupboard *(point to the Hostel Room A-146 doorway photo on the right)*. Whenever you want to rearrange a room that compact, physically dragging beds and desks around just to realize afterward that the door won't open properly wastes a lot of effort.
 
-**Speak:**
-"The idea came directly from a real problem we faced in our own hostel room — **Room A-146**, which is roughly 10 by 10 feet with two steel beds, a study desk, a chair, and a cupboard *(point to the Hostel Room A-146 doorway photo on the right)*. Whenever you want to rearrange a room that compact, physically dragging beds and desks around just to realize afterward that the door won't open properly wastes a lot of effort.
-
-When we looked at existing tools, we found two extremes:
-1. **Manual CAD planners** ask you to take a measuring tape and measure every wall, door offset, and desk size upfront — so most people give up before even starting.
+we looked for tools, but we found two extremes:
+1. **Manual CAD planners** ask you to take a measuring tape and measure everything upfront — so most people give up before even starting.
 2. **Black-box 'one-click AI scan' apps** do the opposite: they take a single photograph, hallucinate walls behind the camera, invent dimensions without knowing the phone's camera calibration, and lock you into a 3D model that looks neat on screen but is geometrically misleading.
 
-So our solution is **Honest Photo-to-3D Planning** built on three pillars:
-- **Pillar 1 — Image Processing:** Normalize the phone photo, inspect edges, contours, and histograms, and erase existing furniture cleanly with human-reviewed masks.
-- **Pillar 2 — Computer Vision:** Detect furniture with Mask R-CNN, predict metric depth with Depth Anything V2, and fit a floor-and-wall draft using bounded RANSAC without fabricating unseen walls.
-- **Pillar 3 — Interactive Computer Graphics:** Edit the entire room in real-time 3D, first-person walkthrough, and 2D floor plan views with 19 procedural furniture models, raycasting, and collision checking.
+So our solution is Honest Photo-to-3D Planning built on three pillars:
+- Pillar 1 — Image Processing
+- Pillar 2 — Computer Vision
+- Pillar 3 — Interactive Computer Graphics
 
 Before we go into each pillar, let me explain the overall system architecture on the next slide."
 
@@ -44,28 +30,18 @@ Before we go into each pillar, let me explain the overall system architecture on
 
 ---
 
-### Slide 3 — System Architecture & The Three Pillars (~60–75 seconds)
 
-> **On screen:** 3-layer full-stack architecture diagram (Client Layer → Next.js API Proxy & Validation Layer → Python Vision & IP Service).
 
 **Speak:**
 "We built AuraSpace as a complete **three-layer full-stack pipeline** rather than separate offline scripts:
 
-- **First, at the top is the Client Layer** *(point to the top green block)* — running in the browser using Next.js, React, and Three.js. When a user uploads 1 to 5 photos, the browser saves the **untouched original file** safely in IndexedDB, while creating a **normalized 1280-pixel working preview** so every UI click, mask, and vision prediction stays in the exact same coordinate space. Lightweight pixel tools, the brush mask editor, and an offline TensorFlow.js detector fallback also run right inside the browser.
+- **First, at the top is the Client Layer** *(point to the top green block)* — running in the browser using Next.js, React, and Three.js. When a user uploads multiple photos, the browser saves the **untouched original file** safely in IndexedDB, while creating a **normalized 1280-pixel working preview** so every UI click, mask, and vision prediction stays in the exact same coordinate space. Lightweight pixel tools, the brush mask editor, and an offline TensorFlow.js detector fallback also run right inside the browser.
 - **Second, in the middle is our API Proxy & Validation Layer** *(point to the middle blue block)* — which validates every image payload with strict schema checks and a 3.6 MB size guard before forwarding requests to the backend, keeping server URLs and credentials hidden from the browser.
 - **Third, at the bottom is our Python FastAPI Vision & Image Processing Service** *(point to the bottom orange block)* — running OpenCV, PyTorch, and Transformers. It executes heavy classical Image Processing (`/process`), Mask R-CNN + Depth Anything V2 + 3D RANSAC fitting (`/analyze`), multi-view alignment (`/reconstruct`), and Big-LaMa neural furniture removal (`/inpaint`).
 
-Now I will hand over the mic to **Faraz**, who will explain **Pillar I — Image Processing**, and show what clean inputs and masks it prepares for the rest of our pipeline."
+Now I will hand over the mic to **Faraz**, who will explain **Pillar I that is Image processing"
 
-> **Handoff to Faraz:** *(Faraz presents Slides 4, 5, 6: EXIF orientation, 1280 px normalization, BT.601 grayscale, CIE $L^*a^*b^*$ CLAHE, Sobel & Canny edges, contours, 256-bin RGB histograms, brush removal mask editor, and Big-LaMa vs Telea inpainting.)*
 
----
-
-## Part 2: Pickup from Faraz → Computer Vision Deep Dive (Slides 7–9)
-
-*(Faraz finishes Slide 6 and passes the mic back to you.)*
-
-*(Click to Slide 7)*
 
 ### Slide 7 — Pillar II: Mask R-CNN Detection & Metric Depth Estimation (~90 seconds)
 
